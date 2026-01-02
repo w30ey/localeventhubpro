@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary Brand Colors -->
+    <color name="primary">#6C63FF</color>
+    <color name="primary_dark">#4A43D4</color>
+    <color name="primary_light">#9D97FF</color>
+    
+    <!-- Secondary -->
+    <color name="secondary">#FF6584</color>
+    <color name="accent">#36D1DC</color>
+    
+    <!-- Backgrounds -->
+    <color name="background_light">#FFFFFF</color>
+    <color name="background_dark">#121212</color>
+    <color name="surface_light">#F5F5F7</color>
+    <color name="surface_dark">#1E1E1E</color>
+    
+    <!-- District Colors -->
+    <color name="bole">#4CAF50</color>
+    <color name="arada">#2196F3</color>
+    <color name="yeka">#FF9800</color>
+    <color name="nifas_silk">#9C27B0</color>
+    
+    <!-- Text -->
+    <color name="text_primary">#212121</color>
+    <color name="text_secondary">#757575</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <!-- Status Colors -->
+    <color name="success_green">#4CAF50</color>
+    <color name="error_red">#FF4444</color>
+    <color name="warning_orange">#FF9800</color>
+</resources>
