@@ -10,7 +10,11 @@ import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.localeventhubpro.models.Event;
+
+import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.Locale;
 
 class AdminEventAdapter extends RecyclerView.Adapter<AdminEventAdapter.ViewHolder> {
 
@@ -49,22 +53,18 @@ class AdminEventAdapter extends RecyclerView.Adapter<AdminEventAdapter.ViewHolde
         Event event = events.get(position);
 
         holder.textTitle.setText(event.getTitle());
-        holder.textOrganizer.setText("By: " + event.getOrganizerId());
-        holder.textDate.setText(event.getDate());
+        holder.textOrganizer.setText("By: " + event.getOrganizerName());
+        
+        SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.US);
+        holder.textDate.setText(sdf.format(event.getDate()));
+        
         holder.textDistrict.setText(event.getDistrict());
 
         // Set district color
         int colorRes = getDistrictColor(event.getDistrict());
         holder.textDistrict.setBackgroundResource(colorRes);
 
-        // Quick approve/reject buttons
-        holder.itemView.findViewById(R.id.button_approve).setOnClickListener(v -> {
-            // Handle quick approve
-        });
-
-        holder.itemView.findViewById(R.id.button_reject).setOnClickListener(v -> {
-            // Handle quick reject
-        });
+        // Quick approve/reject buttons (you can add listeners here if needed)
     }
 
     @Override
@@ -73,17 +73,13 @@ class AdminEventAdapter extends RecyclerView.Adapter<AdminEventAdapter.ViewHolde
     }
 
     private int getDistrictColor(String district) {
+        if (district == null) return R.drawable.badge_default;
         switch (district) {
-            case "Bole":
-                return R.drawable.badge_bole;
-            case "Arada":
-                return R.drawable.badge_arada;
-            case "Yeka":
-                return R.drawable.badge_yeka;
-            case "Nifas Silk":
-                return R.drawable.badge_nifas_silk;
-            default:
-                return R.drawable.badge_bole;
+            case "Bole": return R.drawable.badge_bole;
+            case "Arada": return R.drawable.badge_arada;
+            case "Yeka": return R.drawable.badge_yeka;
+            case "Nifas Silk": return R.drawable.badge_nifas_silk;
+            default: return R.drawable.badge_default;
         }
     }
 }

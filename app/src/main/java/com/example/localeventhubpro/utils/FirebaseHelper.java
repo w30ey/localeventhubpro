@@ -3,8 +3,8 @@ package com.example.localeventhubpro.utils;
 import android.content.Context;
 import android.net.Uri;
 
-import com.example.localeventhubpro.Event;
-import com.example.localeventhubpro.User;
+import com.example.localeventhubpro.models.Event;
+import com.example.localeventhubpro.models.User;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
@@ -19,6 +19,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+import static com.example.localeventhubpro.utils.Constants.*;
+
 public class FirebaseHelper {
 
     private static FirebaseHelper instance;
@@ -26,11 +28,6 @@ public class FirebaseHelper {
     private FirebaseAuth auth;
     private FirebaseStorage storage;
     private Context context;
-
-    // Collection names
-    public static final String COLLECTION_USERS = "users";
-    public static final String COLLECTION_EVENTS = "events";
-    public static final String COLLECTION_FAVORITES = "favorites";
 
     private FirebaseHelper(Context context) {
         this.context = context;
@@ -41,7 +38,7 @@ public class FirebaseHelper {
 
     public static synchronized FirebaseHelper getInstance(Context context) {
         if (instance == null) {
-            instance = new FirebaseHelper(context);
+            instance = new FirebaseHelper(context.getApplicationContext());
         }
         return instance;
     }

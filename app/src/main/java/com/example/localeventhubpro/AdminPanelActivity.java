@@ -10,14 +10,16 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.airbnb.lottie.LottieAnimationView;
+import com.example.localeventhubpro.models.Event;
 import com.example.localeventhubpro.utils.FirebaseHelper;
+import com.example.localeventhubpro.viewmodels.EventViewModel;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,18 +32,19 @@ public class AdminPanelActivity extends AppCompatActivity {
     private AdminEventAdapter adapter;
     private List<Event> pendingEvents;
     private LottieAnimationView emptyAnimation;
-    private FirebaseHelper firebaseHelper;
+    private EventViewModel eventViewModel;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_panel);
 
-        firebaseHelper = FirebaseHelper.getInstance(this);
+        eventViewModel = new ViewModelProvider(this).get(EventViewModel.class);
+        eventViewModel.init(FirebaseHelper.getInstance(this));
 
         initViews();
         setupRecyclerView();
-        loadPendingEvents();
+        observePendingEvents();
         setupSwipeActions();
     }
 
@@ -64,19 +67,14 @@ public class AdminPanelActivity extends AppCompatActivity {
         recyclerViewPending.setAdapter(adapter);
     }
 
-    private void loadPendingEvents() {
-        firebaseHelper.getPendingEvents().get().addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
-                pendingEvents.clear();
-                for (DocumentSnapshot document : task.getResult()) {
-                    Event event = document.toObject(Event.class);
-                    event.setId(document.getId());
-                    pendingEvents.add(event);
-                }
-                adapter.notifyDataSetChanged();
-                checkEmptyState();
-            }
+    private void observePendingEvents() {
+        eventViewModel.getPendingEventsLiveData().observe(this, events -> {
+            pendingEvents.clear();
+            pendingEvents.addAll(events);
+            adapter.notifyDataSetChanged();
+            checkEmptyState();
         });
+        eventViewModel.loadPendingEvents();
     }
 
     private void setupSwipeActions() {
@@ -128,18 +126,13 @@ public class AdminPanelActivity extends AppCompatActivity {
     }
 
     private void approveEvent(int position, Event event) {
-        pendingEvents.remove(position);
-        adapter.notifyItemRemoved(position);
-
-        firebaseHelper.approveEvent(event.getId(), new FirebaseHelper.OnEventCompleteListener() {
+        eventViewModel.approveEvent(event.getId(), new FirebaseHelper.OnEventCompleteListener() {
             @Override
             public void onSuccess(Event event) {
                 showApprovalAnimation(true);
                 Snackbar.make(findViewById(android.R.id.content), "Event approved", Snackbar.LENGTH_LONG)
                         .setAction("UNDO", v -> {
-                            pendingEvents.add(position, event);
-                            adapter.notifyItemInserted(position);
-                            firebaseHelper.rejectEvent(event.getId(), null); // Revert approval
+                            eventViewModel.rejectEvent(event.getId(), null); // Revert approval
                             Toast.makeText(AdminPanelActivity.this, "Approval undone", Toast.LENGTH_SHORT).show();
                         })
                         .show();
@@ -150,24 +143,16 @@ public class AdminPanelActivity extends AppCompatActivity {
                 Toast.makeText(AdminPanelActivity.this, error, Toast.LENGTH_SHORT).show();
             }
         });
-
-        checkEmptyState();
-        updateStatsOverview();
     }
 
     private void rejectEvent(int position, Event event) {
-        pendingEvents.remove(position);
-        adapter.notifyItemRemoved(position);
-
-        firebaseHelper.rejectEvent(event.getId(), new FirebaseHelper.OnEventCompleteListener() {
+        eventViewModel.rejectEvent(event.getId(), new FirebaseHelper.OnEventCompleteListener() {
             @Override
             public void onSuccess(Event event) {
                 showApprovalAnimation(false);
                 Snackbar.make(findViewById(android.R.id.content), "Event rejected", Snackbar.LENGTH_LONG)
                         .setAction("UNDO", v -> {
-                            pendingEvents.add(position, event);
-                            adapter.notifyItemInserted(position);
-                            firebaseHelper.approveEvent(event.getId(), null); // Revert rejection
+                            eventViewModel.approveEvent(event.getId(), null); // Revert rejection
                             Toast.makeText(AdminPanelActivity.this, "Rejection undone", Toast.LENGTH_SHORT).show();
                         })
                         .show();
@@ -178,9 +163,6 @@ public class AdminPanelActivity extends AppCompatActivity {
                 Toast.makeText(AdminPanelActivity.this, error, Toast.LENGTH_SHORT).show();
             }
         });
-
-        checkEmptyState();
-        updateStatsOverview();
     }
 
     private void showApprovalAnimation(boolean isApproved) {
@@ -218,8 +200,8 @@ public class AdminPanelActivity extends AppCompatActivity {
         TextView textApproved = findViewById(R.id.text_approved_count);
         TextView textRejected = findViewById(R.id.text_rejected_count);
 
-        firebaseHelper.getPendingEvents().get().addOnSuccessListener(queryDocumentSnapshots -> textPending.setText(String.valueOf(queryDocumentSnapshots.size())));
-        firebaseHelper.getApprovedEvents().get().addOnSuccessListener(queryDocumentSnapshots -> textApproved.setText(String.valueOf(queryDocumentSnapshots.size())));
-        firebaseHelper.getEventsCollection().whereEqualTo("rejected", true).get().addOnSuccessListener(queryDocumentSnapshots -> textRejected.setText(String.valueOf(queryDocumentSnapshots.size())));
+        eventViewModel.getPendingEventsLiveData().observe(this, events -> textPending.setText(String.valueOf(events.size())));
+        eventViewModel.getEvents().observe(this, events -> textApproved.setText(String.valueOf(events.size())));
+        // You may want to add a specific method in your ViewModel for rejected events
     }
 }

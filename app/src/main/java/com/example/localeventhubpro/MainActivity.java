@@ -9,14 +9,18 @@ import android.widget.LinearLayout;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.facebook.shimmer.ShimmerFrameLayout;
+import com.example.localeventhubpro.activities.ProfileActivity;
+import com.example.localeventhubpro.models.Event;
 import com.example.localeventhubpro.utils.FirebaseHelper;
+import com.example.localeventhubpro.viewmodels.EventViewModel;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,15 +32,17 @@ public class MainActivity extends AppCompatActivity {
     private List<Event> eventList;
     private LinearLayout layoutDistrictChips;
     private FloatingActionButton fabAddEvent;
-    private FirebaseHelper firebaseHelper;
+    private EventViewModel eventViewModel;
     private ShimmerFrameLayout shimmerFrameLayout;
+    private BottomNavigationView bottomNavigation;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        firebaseHelper = FirebaseHelper.getInstance(this);
+        eventViewModel = new ViewModelProvider(this).get(EventViewModel.class);
+        eventViewModel.init(FirebaseHelper.getInstance(this));
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -45,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
         layoutDistrictChips = findViewById(R.id.layoutDistrictChips);
         fabAddEvent = findViewById(R.id.fabAddEvent);
         shimmerFrameLayout = findViewById(R.id.shimmer_view_container);
+        bottomNavigation = findViewById(R.id.bottomNavigation);
 
         // Setup District Chips
         setupDistrictChips();
@@ -52,14 +59,21 @@ public class MainActivity extends AppCompatActivity {
         // Setup Events RecyclerView
         setupEventsRecyclerView();
 
-        // Load Events
-        loadEvents();
+        // Observe Events
+        observeEvents();
 
         fabAddEvent.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 startActivity(new Intent(MainActivity.this, CreateEventActivity.class));
             }
+        });
+
+        bottomNavigation.setOnItemSelectedListener(item -> {
+            if (item.getItemId() == R.id.nav_profile) {
+                startActivity(new Intent(MainActivity.this, ProfileActivity.class));
+            }
+            return true;
         });
     }
 
@@ -85,20 +99,21 @@ public class MainActivity extends AppCompatActivity {
         recyclerViewEvents.setAdapter(eventAdapter);
     }
 
-    private void loadEvents() {
-        shimmerFrameLayout.startShimmer();
-        firebaseHelper.getApprovedEvents().get().addOnCompleteListener(task -> {
-            shimmerFrameLayout.stopShimmer();
-            shimmerFrameLayout.setVisibility(View.GONE);
-            if (task.isSuccessful()) {
-                eventList.clear();
-                for (DocumentSnapshot document : task.getResult()) {
-                    Event event = document.toObject(Event.class);
-                    event.setId(document.getId());
-                    eventList.add(event);
-                }
-                eventAdapter.notifyDataSetChanged();
+    private void observeEvents() {
+        eventViewModel.getIsLoading().observe(this, isLoading -> {
+            if (isLoading) {
+                shimmerFrameLayout.startShimmer();
+                shimmerFrameLayout.setVisibility(View.VISIBLE);
+            } else {
+                shimmerFrameLayout.stopShimmer();
+                shimmerFrameLayout.setVisibility(View.GONE);
             }
+        });
+
+        eventViewModel.getEvents().observe(this, events -> {
+            eventList.clear();
+            eventList.addAll(events);
+            eventAdapter.notifyDataSetChanged();
         });
     }
 }

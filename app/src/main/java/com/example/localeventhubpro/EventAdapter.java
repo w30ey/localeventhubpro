@@ -14,9 +14,12 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
+import com.example.localeventhubpro.models.Event;
 import com.makeramen.roundedimageview.RoundedImageView;
 
+import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.Locale;
 
 public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> {
     private List<Event> eventList;
@@ -55,19 +58,15 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
         // Set data
         holder.textTitle.setText(event.getTitle());
         holder.textDistrict.setText(event.getDistrict());
-        holder.textDate.setText(event.getDate());
+        
+        SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.US);
+        holder.textDate.setText(sdf.format(event.getDate()));
 
         // Set district color
         int colorRes = getDistrictColor(event.getDistrict());
         holder.textDistrict.setBackgroundResource(colorRes);
 
-        // Favorite click
-        holder.imageFavorite.setOnClickListener(v -> {
-            // Toggle favorite with animation
-            v.animate().rotationBy(360).setDuration(300).start();
-            event.setFavorite(!event.isFavorite());
-            notifyItemChanged(position);
-        });
+        // Favorite click (logic will be added in a later step)
 
         // Load image with Glide
         Glide.with(holder.itemView.getContext())
@@ -79,6 +78,7 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
         holder.itemView.setOnClickListener(v -> {
             // Open detail with animation
             Intent intent = new Intent(v.getContext(), EventDetailActivity.class);
+            intent.putExtra("EVENT_ID", event.getId()); // Pass event ID
             ActivityOptions options = ActivityOptions
                     .makeSceneTransitionAnimation((Activity) v.getContext(),
                             holder.imageEvent, "eventImage");
@@ -92,17 +92,13 @@ public class EventAdapter extends RecyclerView.Adapter<EventAdapter.ViewHolder> 
     }
 
     private int getDistrictColor(String district) {
+        if (district == null) return R.drawable.badge_default;
         switch (district) {
-            case "Bole":
-                return R.drawable.badge_bole;
-            case "Arada":
-                return R.drawable.badge_arada;
-            case "Yeka":
-                return R.drawable.badge_yeka;
-            case "Nifas Silk":
-                return R.drawable.badge_nifas_silk;
-            default:
-                return R.drawable.badge_bole;
+            case "Bole": return R.drawable.badge_bole;
+            case "Arada": return R.drawable.badge_arada;
+            case "Yeka": return R.drawable.badge_yeka;
+            case "Nifas Silk": return R.drawable.badge_nifas_silk;
+            default: return R.drawable.badge_default;
         }
     }
 }
